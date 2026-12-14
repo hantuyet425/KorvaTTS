@@ -5,15 +5,16 @@ import hashlib
 import importlib.metadata
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import time
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 from huggingface_hub import HfApi, hf_hub_download
+
 from korvatts import TTS
 
 MODEL_REPO = "dogenthq/KorvaTTS"
