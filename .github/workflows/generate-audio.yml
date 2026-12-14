@@ -1,0 +1,65 @@
+name: Generate Audio MP3
+run-name: KorvaTTS - ${{ inputs.voice }} - ${{ inputs.speed }}x
+
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: Nội dung cần đọc (giữ dấu câu và xuống dòng)
+        required: true
+        type: string
+      voice:
+        description: Giọng đọc
+        default: ngoc_huyen
+        required: true
+        type: choice
+        options:
+          - ngoc_huyen
+      speed:
+        description: Tốc độ đọc
+        default: '1.25'
+        required: true
+        type: choice
+        options:
+          - '1.0'
+          - '1.25'
+
+permissions:
+  contents: read
+
+jobs:
+  audio:
+    name: Tạo audio Ngọc Huyền
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+      HF_HUB_DISABLE_XET: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install KorvaTTS from this fork
+        run: |
+          python -m pip install --disable-pip-version-check .
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Cache official model
+        uses: actions/cache@v4
+        with:
+          path: .korva-model
+          key: korvatts-e5c8c218e93c1d8daa53bfe0e62b8fbc5a5e991d-ngoc-huyen-v1
+      - name: Generate full audio
+        run: python scripts/actions_audio.py --event "$GITHUB_EVENT_PATH" --output output
+      - name: Upload MP3 and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: korvatts-ngoc-huyen-${{ github.run_id }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
